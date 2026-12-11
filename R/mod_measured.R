@@ -25,14 +25,21 @@ mod_measured_ui <- function(id) {
       numericInput(ns("oysters_through_unit"), "Oysters through unit", value = NA, min = 0, step = 1),
       numericInput(ns("bridging_within_unit"), "Bridging within unit", value = NA, min = 0, step = 1),
       numericInput(ns("volume_gallons"), "Volume estimate (gallons)", value = NA, min = 0, step = 0.1),
-      numericInput(ns("anoxic_shell_percent"), "Anoxic shell (%)", value = NA, min = 0, max = 100, step = 1),
-      selectInput(ns("fouling_load"), "Fouling load", choices = c("Select..." = "", "Low", "Medium", "High"))),
+      numericInput(ns("anoxic_shell_percent"), "Anoxic shell (%)", value = NA, min = 0, max = 100, step = 1)),
     hr(), h5("Associated species \u2014 counts"),
     p("Enter a count for these four observations only.", class = "help-note"),
     div(class = "count-grid", lapply(names(COUNT_SPECIES), function(code) numericInput(ns(paste0("count_", code)), COUNT_SPECIES[[code]], value = 0, min = 0, step = 1))),
     h5("Associated species \u2014 presence/absence", class = "mt-3"),
     p("Check each species or observation that is present; unchecked means No.", class = "help-note"),
-    div(class = "species-grid", lapply(names(PRESENCE_SPECIES), function(code) checkboxInput(ns(paste0("present_", code)), PRESENCE_SPECIES[[code]], value = FALSE))),
+    div(class = "species-grid", lapply(names(PRESENCE_ONLY_SPECIES), function(code) {
+      checkboxInput(ns(paste0("present_", code)), PRESENCE_ONLY_SPECIES[[code]], value = FALSE)
+    })),
+    h5("Associated species \u2014 fouling load", class = "mt-3"),
+    p("Choose Low, Medium, or High for each species observed.", class = "help-note"),
+    div(class = "fouling-load-grid", lapply(names(FOULING_SPECIES), function(code) {
+      selectInput(ns(paste0("fouling_load_", code)), FOULING_SPECIES[[code]],
+        choices = c("Not observed" = "", FOULING_LOADS), selectize = FALSE)
+    })),
     textAreaInput(ns("notes"), notes_label("Sample notes"), width = "100%", rows = 2), uiOutput(ns("messages")),
     div(class = "d-flex justify-content-between align-items-center sticky-actions",
       span(textOutput(ns("staged_count"), inline = TRUE), class = "help-note"),
@@ -86,16 +93,16 @@ mod_measured_server <- function(id) {
       total_oysters = input$total_oysters %||% NA_real_, mortality_boxes = input$mortality_boxes %||% NA_real_,
       oysters_through_unit = input$oysters_through_unit %||% NA_real_, bridging_within_unit = input$bridging_within_unit %||% NA_real_,
       volume_gallons = input$volume_gallons %||% NA_real_, anoxic_shell_percent = input$anoxic_shell_percent %||% NA_real_,
-      fouling_load = input$fouling_load %||% "", notes = trimws(input$notes %||% "")))
+      fouling_load = NA_character_, notes = trimws(input$notes %||% "")))
     reset_form <- function() {
       updateTextInput(session, "module_number", value = ""); updateSelectInput(session, "transect_point", selected = "")
       updateNumericInput(session, "transect_point_number", value = NA)
       pending(empty_pending)
       reset_height_input()
       for (id in c("total_oysters", "mortality_boxes", "oysters_through_unit", "bridging_within_unit", "volume_gallons", "anoxic_shell_percent")) updateNumericInput(session, id, value = NA)
-      updateSelectInput(session, "fouling_load", selected = "")
       for (code in names(COUNT_SPECIES)) updateNumericInput(session, paste0("count_", code), value = 0)
-      for (code in names(PRESENCE_SPECIES)) updateCheckboxInput(session, paste0("present_", code), value = FALSE)
+      for (code in names(PRESENCE_ONLY_SPECIES)) updateCheckboxInput(session, paste0("present_", code), value = FALSE)
+      for (code in names(FOULING_SPECIES)) updateSelectInput(session, paste0("fouling_load_", code), selected = "")
       updateTextAreaInput(session, "notes", value = "")
     }
     observeEvent(input$add_sample, {
@@ -105,12 +112,25 @@ mod_measured_server <- function(id) {
       output$messages <- renderUI(NULL)
       counts <- lapply(names(COUNT_SPECIES), function(code) input[[paste0("count_", code)]] %||% 0)
       if (!all(vapply(counts, valid_number, logical(1), integer = TRUE, required = TRUE))) errors <- c(errors, "Species counts must be nonnegative whole numbers.")
+      loads <- vapply(names(FOULING_SPECIES), function(code) input[[paste0("fouling_load_", code)]] %||% "", character(1))
+      if (!all(loads %in% c("", FOULING_LOADS))) errors <- c(errors, "Choose Low, Medium, or High for each fouling species observed.")
       if (length(errors)) { output$messages <- renderUI(div(class = "alert alert-danger", tags$ul(lapply(errors, tags$li)))); return() }
       sample_id <- sample$sample_id; samples(rbind(samples(), as.data.frame(sample, stringsAsFactors = FALSE)))
       measurements(rbind(measurements(), data.frame(sample_id = sample_id,
         oyster_number = seq_len(nrow(rows)), rows, stringsAsFactors = FALSE)))
-      count_rows <- data.frame(sample_id, species_code = names(COUNT_SPECIES), species_label = unname(COUNT_SPECIES), observation_type = "count", present = NA, count = vapply(names(COUNT_SPECIES), function(code) as.integer(input[[paste0("count_", code)]] %||% 0), integer(1)), stringsAsFactors = FALSE)
-      presence_rows <- data.frame(sample_id, species_code = names(PRESENCE_SPECIES), species_label = unname(PRESENCE_SPECIES), observation_type = "presence", present = vapply(names(PRESENCE_SPECIES), function(code) isTRUE(input[[paste0("present_", code)]]), logical(1)), count = NA_integer_, stringsAsFactors = FALSE)
+      count_rows <- data.frame(sample_id, species_code = names(COUNT_SPECIES), species_label = unname(COUNT_SPECIES),
+        observation_type = "count", present = NA, count = vapply(counts, as.integer, integer(1)),
+        fouling_load = NA_character_, stringsAsFactors = FALSE)
+      codes <- names(PRESENCE_SPECIES)
+      species_loads <- unname(loads[codes])
+      species_loads[species_loads %in% ""] <- NA_character_
+      present <- stats::setNames(!is.na(species_loads), codes)
+      present[names(PRESENCE_ONLY_SPECIES)] <- vapply(names(PRESENCE_ONLY_SPECIES), function(code) {
+        isTRUE(input[[paste0("present_", code)]])
+      }, logical(1))
+      presence_rows <- data.frame(sample_id, species_code = codes, species_label = unname(PRESENCE_SPECIES),
+        observation_type = "presence", present = unname(present), count = NA_integer_,
+        fouling_load = species_loads, stringsAsFactors = FALSE)
       species(rbind(species(), count_rows, presence_rows)); showNotification("Shell sample added to the review queue.", type = "message"); reset_form()
     })
     clear_all <- function() { samples(empty_oyster_samples()); measurements(empty_oyster_measurements()); species(empty_species_observations()) }

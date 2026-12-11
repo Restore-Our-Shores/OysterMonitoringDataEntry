@@ -75,6 +75,10 @@ mod_review_server <- function(id, event, visual, measured, structural, submissio
           data$shell_height_uncertain <- ifelse(data$shell_height_uncertain, "Yes", "No")
           names(data)[names(data) == "shell_height_uncertain"] <- "Unclear handwriting"
         }
+        if (key == "Oyster_Samples" && all(is.na(data$fouling_load) | data$fouling_load == "")) {
+          data$fouling_load <- NULL
+        }
+        if (key == "Species_Observations") names(data)[names(data) == "fouling_load"] <- "Fouling load"
         data
       }, striped = TRUE, hover = TRUE, spacing = "s", digits = 3)
       output[[paste0("download_", key)]] <- downloadHandler(

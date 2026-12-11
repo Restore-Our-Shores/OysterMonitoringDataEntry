@@ -26,6 +26,8 @@ The six sheets are Events, Visual_Observations, Oyster_Samples, Oyster_Measureme
 
 The visual, shell sample and structural sheets store `transect_point_number` as a number and reef position in `transect_point` using W, T or S. In `Oyster_Measurements`, `shell_height_uncertain` is TRUE for flagged readings, and `shell_height_mm` stays numeric.
 
+In `Species_Observations`, `fouling_load` records Low, Medium or High for each rated species from Ivory barnacles through Algae. The sample-level export column is retained for older records and stays blank for new samples.
+
 **Save location:** **Choose save location** opens a Save As picker in supported desktop browsers over HTTPS or localhost. The workbook download button works through normal browser download controls in other browsers; configure the browser to ask where to save the file when needed. The app cannot choose a directory on a user's computer through a server-side path selector.
 
 No finalized data is written to a database or permanent server file. Download the workbook before closing the application.

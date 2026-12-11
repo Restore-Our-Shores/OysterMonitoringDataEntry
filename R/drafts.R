@@ -16,7 +16,8 @@ draft_input_ids <- function() {
   c(paste0("event-", c("monitoring_date", "monitoring_time", "project", "site", "observers", "water_temperature_c", "salinity_ppt", "event_notes")),
     paste0("visual-", setdiff(names(empty_observations()), "observation_id")),
     paste0("measured-", c(setdiff(names(empty_oyster_samples()), "sample_id"), "shell_height_mm", "shell_height_uncertain",
-      paste0("count_", names(COUNT_SPECIES)), paste0("present_", names(PRESENCE_SPECIES)))),
+      paste0("count_", names(COUNT_SPECIES)), paste0("present_", names(PRESENCE_SPECIES)),
+      paste0("fouling_load_", names(FOULING_SPECIES)))),
     paste0("structural-", setdiff(names(empty_structural_observations()), "structural_observation_id")))
 }
 
@@ -35,7 +36,7 @@ draft_state <- function(input, visual, measured, structural, submission) {
 encode_draft <- function(state) as.character(jsonlite::serializeJSON(state, digits = NA))
 
 upgrade_draft_table <- function(table, schema) {
-  defaults <- list(transect_point_number = NA_real_, shell_height_uncertain = NA, module_type = "")
+  defaults <- list(transect_point_number = NA_real_, shell_height_uncertain = NA, module_type = "", fouling_load = NA_character_)
   missing <- intersect(setdiff(names(schema), names(table)), names(defaults))
   if (!is.data.frame(table) || !identical(names(table), setdiff(names(schema), missing))) return(table)
   for (name in missing) table[[name]] <- rep(defaults[[name]], nrow(table))

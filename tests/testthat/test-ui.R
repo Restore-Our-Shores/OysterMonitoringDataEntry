@@ -5,6 +5,10 @@ test_that("all workflow controls and packaged assets render", {
   expect_match(html, 'id="event-site"', fixed = TRUE)
   expect_match(html, 'id="measured-shell_height_mm"', fixed = TRUE)
   expect_match(html, 'id="measured-shell_height_uncertain"', fixed = TRUE)
+  expect_false(grepl('id="measured-fouling_load"', html, fixed = TRUE))
+  expect_match(html, 'id="measured-fouling_load_ivory_barnacles"', fixed = TRUE)
+  expect_match(html, 'id="measured-fouling_load_algae"', fixed = TRUE)
+  expect_match(html, 'id="measured-present_hermit_crabs"', fixed = TRUE)
   for (module in c("visual", "measured", "structural")) {
     expect_match(html, paste0('id="', module, '-transect_point_number" type="number"'), fixed = TRUE)
   }

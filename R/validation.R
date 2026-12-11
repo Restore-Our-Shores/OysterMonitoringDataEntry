@@ -56,7 +56,7 @@ validate_oyster_sample <- function(sample, sizes, require_transect_number = TRUE
   if (!all(vapply(counts, valid_number, logical(1), integer = TRUE))) errors <- c(errors, "Sample counts must be nonnegative whole numbers.")
   if (!valid_number(sample$volume_gallons)) errors <- c(errors, "Volume must be finite and nonnegative.")
   if (!valid_number(sample$anoxic_shell_percent, 0, 100)) errors <- c(errors, "Anoxic shell percentage must be between 0 and 100.")
-  if (!is_blank(sample$fouling_load) && !sample$fouling_load %in% c("Low", "Medium", "High")) errors <- c(errors, "Select a valid fouling load.")
+  if (!is_blank(sample$fouling_load) && !sample$fouling_load %in% FOULING_LOADS) errors <- c(errors, "Select a valid fouling load.")
   unique(errors)
 }
 
@@ -112,6 +112,11 @@ validate_submission <- function(tables) {
     count_rows <- s$species_code %in% names(COUNT_SPECIES)
     if (!all(vapply(as.list(s$count[count_rows]), valid_number, logical(1), integer = TRUE, required = TRUE))) errors <- c(errors, "Species counts must be nonnegative whole numbers.")
     if (!is.logical(s$present) || anyNA(s$present[!count_rows])) errors <- c(errors, "Species presence must be Yes or No.")
+    rated <- !is.na(s$fouling_load)
+    if (!is.character(s$fouling_load) || any(!s$fouling_load[rated] %in% FOULING_LOADS) ||
+        any(!s$species_code[rated] %in% names(FOULING_SPECIES)) || any(!s$present[rated], na.rm = TRUE)) {
+      errors <- c(errors, "Fouling loads must be Low, Medium, or High and apply to fouling species marked present.")
+    }
     if (anyNA(s$observation_type) || !all(s$observation_type[count_rows] == "count") ||
         !all(s$observation_type[!count_rows] == "presence")) errors <- c(errors, "Species observation types are invalid.")
   }

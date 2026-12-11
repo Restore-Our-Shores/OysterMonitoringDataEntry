@@ -38,17 +38,23 @@ empty_observations <- function() {
 
 COUNT_SPECIES <- c(flatworms = "Flatworms", crown_conch = "Crown Conch", oyster_drills = "Oyster Drills", boring_sponge_impacted = "Live oysters impacted by boring sponge")
 
+FOULING_SPECIES <- c(
+  ivory_barnacles = "Ivory barnacles", slipper_shells = "Slipper shells", bryozoans = "Bryozoans", tube_worms = "Tube worms",
+  sea_squirts = "Sea squirts", anemones = "Anemones", ribbed_mussels = "Ribbed mussels", freshwater_mussels = "Freshwater mussels",
+  branching_sponge = "Branching sponge", encrusting_sponge = "Encrusting sponge", boring_sponge = "Boring sponge",
+  raspberry_tunicate = "Raspberry tunicate", red_orange_tunicate = "Red/orange tunicate", algae = "Algae"
+)
+FOULING_LOADS <- c("Low", "Medium", "High")
+
 PRESENCE_SPECIES <- c(
   mud_crabs = "Mud crabs", green_porcelain_crabs = "Green porcelain crabs", stone_crabs = "Stone crabs",
   goby = "Goby", blenny = "Blenny", skilletfish = "Skilletfish", oyster_toadfish = "Oyster toadfish",
   snapping_shrimp = "Snapping shrimp", polychaetes = "Polychaetes", amphipods = "Amphipods", isopods = "Isopods",
-  ivory_barnacles = "Ivory barnacles", slipper_shells = "Slipper shells", bryozoans = "Bryozoans", tube_worms = "Tube worms",
-  sea_squirts = "Sea squirts", anemones = "Anemones", ribbed_mussels = "Ribbed mussels", freshwater_mussels = "Freshwater mussels",
-  branching_sponge = "Branching sponge", encrusting_sponge = "Encrusting sponge", boring_sponge = "Boring sponge",
-  raspberry_tunicate = "Raspberry tunicate", red_orange_tunicate = "Red/orange tunicate", algae = "Algae",
+  FOULING_SPECIES,
   hermit_crabs = "Hermit crabs", recent_oyster_box = "Recent oyster box", small_unknown_gastropod = "Small unknown gastropod",
   mangrove_oyster_evidence = "Mangrove oyster evidence"
 )
+PRESENCE_ONLY_SPECIES <- PRESENCE_SPECIES[!names(PRESENCE_SPECIES) %in% names(FOULING_SPECIES)]
 
 empty_oyster_samples <- function() data.frame(
   sample_id = character(), module_number = character(), transect_point = character(), transect_point_number = numeric(), total_oysters = integer(),
@@ -61,7 +67,7 @@ empty_oyster_measurements <- function() data.frame(
 
 empty_species_observations <- function() data.frame(
   sample_id = character(), species_code = character(), species_label = character(), observation_type = character(),
-  present = logical(), count = integer(), stringsAsFactors = FALSE)
+  present = logical(), count = integer(), fouling_load = character(), stringsAsFactors = FALSE)
 
 empty_structural_observations <- function() data.frame(
   structural_observation_id = character(), module_number = character(), transect_point = character(),

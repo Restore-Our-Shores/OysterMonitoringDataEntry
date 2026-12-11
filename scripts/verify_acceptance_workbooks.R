@@ -12,6 +12,8 @@ read_tables <- function(path) {
   tables
 }
 original <- read_tables(report$workbookFiles[[1]])
+species <- original$Species_Observations
+fouling <- species[match(c("ivory_barnacles", "algae", "slipper_shells"), species$species_code), ]
 stopifnot(identical(vapply(original, nrow, integer(1)), c(Events = 1L, Visual_Observations = 1L,
   Oyster_Samples = 1L, Oyster_Measurements = 3L, Species_Observations = 33L, Structural_Observations = 1L)),
   original$Events$event_id == report$firstReceipt,
@@ -23,6 +25,9 @@ stopifnot(identical(vapply(original, nrow, integer(1)), c(Events = 1L, Visual_Ob
   as.numeric(original$Structural_Observations$transect_point_number) == 9,
   original$Structural_Observations$transect_point == "T",
   as.numeric(original$Oyster_Samples$total_oysters) == 3,
+  is.na(original$Oyster_Samples$fouling_load),
+  identical(fouling$fouling_load, c("Low", "High", NA_character_)),
+  identical(as.logical(fouling$present), c(TRUE, TRUE, FALSE)),
   identical(as.integer(original$Oyster_Measurements$oyster_number), 1:3),
   identical(as.numeric(original$Oyster_Measurements$shell_height_mm), as.numeric(21:23)),
   identical(as.logical(original$Oyster_Measurements$shell_height_uncertain), c(FALSE, TRUE, FALSE)),
