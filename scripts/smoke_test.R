@@ -6,15 +6,16 @@ source("R/storage.R")
 stopifnot(length(validate_event(list(
   monitoring_date = "2026-10-11",
   project = "BZ Oyster Monitoring",
-  site = "Test Reef",
+  monitoring_group = "Test Group",
   observers = "Test Observer"
 ))) == 0)
 
 obs <- as.list(empty_observations()[1, ])
+obs$site_name <- "Test Reef"
 obs$module_number <- "M-01"
 obs$transect_point <- "W"
 obs$transect_point_number <- 4
-obs$reef_type <- "Bag"
+obs$module_type <- "bags"
 obs$live_oysters_count <- 10L
 obs$sav_count <- 10L
 obs$fouling_count <- 10L
@@ -24,6 +25,7 @@ result <- validate_observation(obs)
 stopifnot(length(result$errors) == 0, length(result$warnings) == 0)
 
 sample_row <- as.list(empty_oyster_samples()[1, ])
+sample_row$site_name <- "Test Reef"
 sample_row$module_number <- "M-01"
 sample_row$transect_point <- "W"
 sample_row$transect_point_number <- 4
@@ -33,6 +35,7 @@ stopifnot(length(validate_oyster_sample(sample_row, rep(25, 50))) == 0)
 stopifnot(length(COUNT_SPECIES) == 4L, length(PRESENCE_SPECIES) > 0L)
 
 structural_row <- as.list(empty_structural_observations()[1, ])
+structural_row$site_name <- "Test Reef"
 structural_row$module_number <- "M-01"
 structural_row$transect_point <- "T"
 structural_row$transect_point_number <- 4

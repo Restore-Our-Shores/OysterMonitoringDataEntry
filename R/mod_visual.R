@@ -1,5 +1,5 @@
 cover_input <- function(ns, id, label) {
-  numericInput(ns(id), label, value = 0, min = 0, max = 50, step = 1)
+  numericInput(ns(id), label, value = "", min = 0, max = 50, step = 1)
 }
 
 measurement_triplet <- function(ns, prefix, title) {
@@ -18,16 +18,15 @@ mod_visual_ui <- function(id) {
   ns <- NS(id)
   tagList(
     layout_columns(
-      col_widths = c(2, 3, 3, 2, 2),
+      col_widths = c(3, 2, 2, 2, 3),
+      site_name_input(ns),
       textInput(ns("module_number"), span("Module number", class = "required-label")),
       transect_number_input(ns),
       reef_position_input(ns),
-      selectInput(ns("reef_type"), span("Reef type", class = "required-label"),
-                  choices = c("Select..." = "", REEF_TYPES)),
-      selectInput(ns("module_type"), "Module type", choices = c("Select..." = "", MODULE_TYPES))
+      module_type_input(ns, "Optional. Automated processing can fill this in later.")
     ),
     h5("Quadrat cover counts", class = "mt-2"),
-    p("Enter the number of intercept points, out of 50, assigned to each category.", class = "help-note"),
+    p("Enter the number of intercept points, out of 50, assigned to each category. Blank counts are recorded as zero.", class = "help-note"),
     layout_columns(
       col_widths = c(2, 2, 2, 3, 3),
       cover_input(ns, "live_oysters_count", "Live oysters"),
@@ -47,7 +46,7 @@ mod_visual_ui <- function(id) {
       col_widths = c(3, 3, 6),
       numericInput(ns("visible_live_oysters_1"), "Visible live oysters \u2014 count 1", value = NA, min = 0, step = 1),
       numericInput(ns("visible_live_oysters_2"), "Visible live oysters \u2014 count 2", value = NA, min = 0, step = 1),
-      textAreaInput(ns("notes"), notes_label("Observation notes"), rows = 2, width = "100%")
+      notes_input(ns("notes"), "Observation notes", rows = 2)
     ),
     uiOutput(ns("messages")),
     div(
@@ -62,19 +61,24 @@ mod_visual_server <- function(id) {
   moduleServer(id, function(input, output, session) {
     observations <- reactiveVal(empty_observations())
     pending_warning_signature <- reactiveVal(NULL)
+    cover_counts <- reactive({
+      fields <- names(COVER_FIELDS)
+      counts <- lapply(fields, function(id) {
+        value <- input[[id]]
+        if (is.null(value) || isTRUE(is.na(value))) 0L else value
+      })
+      stats::setNames(counts, fields)
+    })
 
     current_observation <- reactive({
       as.list(data.frame(
         observation_id = new_uuid(),
+        site_name = trimws(input$site_name %||% ""),
         module_number = trimws(input$module_number %||% ""),
         transect_point = input$transect_point %||% "",
         transect_point_number = input$transect_point_number %||% NA_real_,
-        reef_type = input$reef_type %||% "",
-        live_oysters_count = input$live_oysters_count %||% NA_real_,
-        sav_count = input$sav_count %||% NA_real_,
-        fouling_count = input$fouling_count %||% NA_real_,
-        substrate_count = input$substrate_count %||% NA_real_,
-        sediment_count = input$sediment_count %||% NA_real_,
+        reef_type = NA_character_,
+        cover_counts(),
         depth_waterward_cm = input$depth_waterward_cm %||% NA_real_,
         depth_top_cm = input$depth_top_cm %||% NA_real_,
         depth_shoreward_cm = input$depth_shoreward_cm %||% NA_real_,
@@ -89,26 +93,21 @@ mod_visual_server <- function(id) {
       ))
     })
 
-    cover_sum <- reactive(sum(c(
-      input$live_oysters_count, input$sav_count, input$fouling_count,
-      input$substrate_count, input$sediment_count
-    ), na.rm = TRUE))
-
     output$cover_total <- renderUI({
-      total <- cover_sum()
-      color <- if (identical(total, 50)) "success" else "warning"
+      total <- sum(unlist(cover_counts()), na.rm = TRUE)
+      color <- if (isTRUE(total == 50)) "success" else "warning"
       div(class = paste("alert", paste0("alert-", color), "py-2"), strong("Cover total: "), total, " / 50")
     })
 
     output$staged_count <- renderText(sprintf("%d observation(s) staged", nrow(observations())))
 
     reset_observation <- function() {
+      updateTextInput(session, "site_name", value = "")
       updateTextInput(session, "module_number", value = "")
       updateSelectInput(session, "transect_point", selected = "")
       updateNumericInput(session, "transect_point_number", value = NA)
-      updateSelectInput(session, "reef_type", selected = "")
       updateSelectInput(session, "module_type", selected = "")
-      for (id in names(COVER_FIELDS)) updateNumericInput(session, id, value = 0)
+      for (id in names(COVER_FIELDS)) updateNumericInput(session, id, value = "")
       for (id in c(
         "depth_waterward_cm", "depth_top_cm", "depth_shoreward_cm",
         "sediment_waterward_cm", "sediment_top_cm", "sediment_shoreward_cm",

@@ -10,7 +10,7 @@ function app() {
     {id: 'review-download_workbook'}];
   vm.runInNewContext(fs.readFileSync('inst/app/www/form-state.js', 'utf8'), {
     Shiny: {addCustomMessageHandler: (name, fn) => { assert.equal(fn.length, 1); handlers[name] = fn; }},
-    document: {querySelectorAll: () => elements}
+    document: {querySelectorAll: () => elements, addEventListener: () => {}}
   });
   return {handlers, elements, calls};
 }

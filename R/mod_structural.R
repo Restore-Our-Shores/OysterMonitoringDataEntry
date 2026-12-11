@@ -1,7 +1,8 @@
 mod_structural_ui <- function(id) {
   ns <- NS(id)
   tagList(
-    layout_columns(col_widths = c(3, 3, 3, 3),
+    layout_columns(col_widths = c(3, 2, 2, 2, 3),
+      site_name_input(ns),
       textInput(ns("module_number"), span("Module number", class = "required-label")),
       transect_number_input(ns),
       reef_position_input(ns),
@@ -14,7 +15,7 @@ mod_structural_ui <- function(id) {
     h5("Condition"),
     layout_columns(col_widths = c(4, 4, 4), checkboxInput(ns("damage_observed"), "Damage observed"),
       checkboxInput(ns("macroalgae_observed"), "Macroalgae observed"), checkboxInput(ns("materials_missing"), "Materials missing")),
-    textAreaInput(ns("notes"), notes_label("Structural notes"), width = "100%", rows = 3, placeholder = "Describe damage, macroalgae, missing materials, or other conditions"),
+    notes_input(ns("notes"), "Structural notes", rows = 3, placeholder = "Describe damage, macroalgae, missing materials, or other conditions"),
     uiOutput(ns("messages")),
     div(class = "d-flex justify-content-between align-items-center sticky-actions",
       span(textOutput(ns("staged_count"), inline = TRUE), class = "help-note"),
@@ -46,7 +47,8 @@ mod_structural_server <- function(id) {
     current <- reactive({
       is_corral <- identical(input$structure_type, "Corral")
       list(
-      structural_observation_id = new_uuid(), module_number = trimws(input$module_number %||% ""),
+      structural_observation_id = new_uuid(), site_name = trimws(input$site_name %||% ""),
+      module_number = trimws(input$module_number %||% ""),
       transect_point = input$transect_point %||% "", transect_point_number = value("transect_point_number"),
       structure_type = input$structure_type %||% "",
       depth_waterward_sediment_cm = value("depth_waterward_sediment_cm"), depth_waterward_shell_cm = if (is_corral) value("depth_waterward_shell_cm") else NA_real_,
@@ -58,6 +60,7 @@ mod_structural_server <- function(id) {
     })
     output$staged_count <- renderText(sprintf("%d structural observation(s) staged", nrow(observations())))
     reset_form <- function() {
+      updateTextInput(session, "site_name", value = "")
       updateTextInput(session, "module_number", value = ""); updateSelectInput(session, "transect_point", selected = ""); updateSelectInput(session, "structure_type", selected = "")
       for (id in c("transect_point_number", "sediment_waterward_cm", "sediment_top_cm", "sediment_shoreward_cm")) updateNumericInput(session, id, value = NA)
       for (id in c("damage_observed", "macroalgae_observed", "materials_missing")) updateCheckboxInput(session, id, value = FALSE)

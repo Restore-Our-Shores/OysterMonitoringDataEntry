@@ -15,7 +15,7 @@ mod_review_ui <- function(id) {
     uiOutput(ns("export_controls")), uiOutput(ns("review_tables")))
 }
 
-mod_review_server <- function(id, event, visual, measured, structural, submission) {
+mod_review_server <- function(id, event, visual, measured, structural, submission, return_to_entry) {
   moduleServer(id, function(input, output, session) {
     staged_payload <- function() {
       e <- event()
@@ -24,7 +24,7 @@ mod_review_server <- function(id, event, visual, measured, structural, submissio
       event_id <- new_uuid()
       submitted_at <- format(Sys.time(), "%Y-%m-%dT%H:%M:%S%z")
       event_row <- data.frame(event_id = event_id, monitoring_date = e$monitoring_date, monitoring_time = e$monitoring_time,
-        project = e$project, site = e$site, observers = e$observers, water_temperature_c = e$water_temperature_c,
+        project = e$project, monitoring_group = e$monitoring_group, observers = e$observers, water_temperature_c = e$water_temperature_c,
         salinity_ppt = e$salinity_ppt, event_notes = e$event_notes, protocol = "oyster_reef_monitoring", submitted_at = submitted_at,
         stringsAsFactors = FALSE)
       attach <- function(rows) {
@@ -66,17 +66,27 @@ mod_review_server <- function(id, event, visual, measured, structural, submissio
       output[[paste0("table_", key)]] <- renderTable({
         data <- displayed_tables()[[key]]
         if (!nrow(data)) return(data.frame(Status = "No records entered for this data type."))
+        names(data)[names(data) == "monitoring_group"] <- "Monitoring group"
+        names(data)[names(data) == "site_name"] <- "Site name"
+        names(data)[names(data) == "module_type"] <- "Module type"
         if ("transect_point" %in% names(data)) {
           data$transect_point <- names(TRANSECT_POINTS)[match(data$transect_point, TRANSECT_POINTS)]
           names(data)[names(data) == "transect_point"] <- "Reef position"
           names(data)[names(data) == "transect_point_number"] <- "Transect point number"
         }
+        if (key == "Visual_Observations") {
+          if (all(is.na(data$reef_type) | data$reef_type == "")) data$reef_type <- NULL
+        }
         if (key == "Oyster_Measurements") {
           data$shell_height_uncertain <- ifelse(data$shell_height_uncertain, "Yes", "No")
           names(data)[names(data) == "shell_height_uncertain"] <- "Unclear handwriting"
         }
-        if (key == "Oyster_Samples" && all(is.na(data$fouling_load) | data$fouling_load == "")) {
-          data$fouling_load <- NULL
+        if (key == "Oyster_Samples") {
+          data$oysters_through_unit <- ifelse(data$oysters_through_unit_na, "N/A",
+            ifelse(is.na(data$oysters_through_unit), "", as.character(data$oysters_through_unit)))
+          data$oysters_through_unit_na <- NULL
+          names(data)[names(data) == "oysters_through_unit"] <- "Oysters through unit"
+          if (all(is.na(data$fouling_load) | data$fouling_load == "")) data$fouling_load <- NULL
         }
         if (key == "Species_Observations") names(data)[names(data) == "fouling_load"] <- "Fouling load"
         data
@@ -125,6 +135,7 @@ mod_review_server <- function(id, event, visual, measured, structural, submissio
       submission(NULL)
       session$sendCustomMessage("submission-lock", FALSE)
       output$validation_messages <- renderUI(NULL)
+      return_to_entry()
     })
     observeEvent(input$discard_all, {
       if (!is.null(submission())) {

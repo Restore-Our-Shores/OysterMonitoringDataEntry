@@ -50,7 +50,9 @@ page_navbar(
         card_header("1. Event details"),
         card_body(
           mod_event_ui("event"),
-          div(class = "page-actions", actionButton("go_measured", "Continue to shell measurements", class = "btn-primary btn-lg"))
+          div(class = "page-actions flex-wrap gap-2",
+            actionButton("go_field_guide", "Open field entry guide", class = "btn-outline-primary btn-lg"),
+            actionButton("go_measured", "Continue to shell measurements", class = "btn-primary btn-lg"))
         )
       )
     )
@@ -60,6 +62,8 @@ page_navbar(
     div(class = "container-xl py-4",
       div(class = "page-heading", span("Step 2", class = "page-kicker"), h1("Shell measurements"),
         p("Record 1 to 50 shell heights and the associated species observations for each sample.")),
+      p(class = "alert alert-info py-2", "Click ", strong("Add shell sample"),
+        " at the bottom of the form to include the completed sample in Review & Download. Do this before starting the next sample or leaving this page."),
       card(class = "section-card", card_header("2. Add a shell-measurement sample"), card_body(mod_measured_ui("measured"))),
       div(class = "page-actions", actionButton("go_visual", "Continue to visual survey", class = "btn-primary btn-lg")))
   ),
@@ -70,6 +74,8 @@ page_navbar(
       class = "container-xl py-4",
       div(class = "page-heading", span("Step 3", class = "page-kicker"), h1("Visual survey observations"),
           p("Add one observation for each module, transect point number, and reef position.")),
+      p(class = "alert alert-info py-2", "Click ", strong("Add observation"),
+        " at the bottom of the form to include the completed observation in Review & Download. Do this before starting the next observation or leaving this page."),
       card(
         class = "section-card",
         card_header("3. Add an observation"),
@@ -87,27 +93,7 @@ page_navbar(
       div(class = "page-actions", actionButton("go_review", "Review staged data", class = "btn-primary btn-lg")))
   ),
   nav_panel("Review & Download", value = "review_submit", mod_review_ui("review")),
-  nav_panel(
-    "About",
-    value = "about",
-    div(
-      class = "container-lg py-4",
-      card(
-        class = "section-card",
-        card_header("Monitoring workflow"),
-        card_body(
-          p("This application implements the linked oyster reef monitoring workflows from the BZ Oyster Monitoring workbook."),
-          tags$ul(
-            tags$li("Shared event information is entered once per monitoring visit."),
-            tags$li("Any number of module/transect observations can be staged before finalizing."),
-            tags$li("Finalize the event, review all data, and download one Excel workbook with six standard sheets."),
-            tags$li("Shell samples accept 1 to 50 shell heights in millimeters."),
-            tags$li("Corral depth fields differ from the shared Bag/Gabion form.")
-          )
-        )
-      )
-    )
-  )
+  nav_panel("Field Entry Guide", value = "about", field_entry_guide_ui())
 )
 
 }

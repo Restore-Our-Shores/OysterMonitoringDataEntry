@@ -29,7 +29,7 @@ test_that("each data type exports a correctly quoted UTF-8 CSV, including empty 
 
 test_that("CSV filenames are safe and repeated downloads describe the same event", {
   payload <- fixture_payload()
-  payload$event$site <- "Reef / A: West"
+  payload$event$monitoring_group <- "Reef / A: West"
   tables <- prepare_exports(payload)
   filename <- export_filename(tables, "Events")
   expect_false(grepl("[/\\\\:]", filename))

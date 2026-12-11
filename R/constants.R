@@ -1,6 +1,6 @@
 TRANSECT_POINTS <- c("Waterward" = "W", "Top" = "T", "Shoreward" = "S")
-REEF_TYPES <- c("Bag", "Gabion", "Corral", "Other")
-MODULE_TYPES <- c("bags", "gabion")
+MODULE_TYPES <- c(Bags = "bags", Gabion = "gabion", Corral = "corral", Other = "other")
+LEGACY_REEF_MODULE_TYPES <- c(Bag = "bags", Gabion = "gabion", Corral = "corral", Other = "other")
 STRUCTURE_TYPES <- c("Bag", "Gabion", "Corral")
 COVER_FIELDS <- c(
   live_oysters_count = "Live oysters",
@@ -13,6 +13,7 @@ COVER_FIELDS <- c(
 empty_observations <- function() {
   data.frame(
     observation_id = character(),
+    site_name = character(),
     module_number = character(),
     transect_point = character(),
     transect_point_number = numeric(),
@@ -57,8 +58,10 @@ PRESENCE_SPECIES <- c(
 PRESENCE_ONLY_SPECIES <- PRESENCE_SPECIES[!names(PRESENCE_SPECIES) %in% names(FOULING_SPECIES)]
 
 empty_oyster_samples <- function() data.frame(
-  sample_id = character(), module_number = character(), transect_point = character(), transect_point_number = numeric(), total_oysters = integer(),
-  mortality_boxes = integer(), oysters_through_unit = integer(), bridging_within_unit = integer(), volume_gallons = numeric(),
+  sample_id = character(), site_name = character(), module_number = character(), transect_point = character(),
+  transect_point_number = numeric(), module_type = character(), total_oysters = integer(),
+  mortality_boxes = integer(), oysters_through_unit = integer(), oysters_through_unit_na = logical(),
+  bridging_within_unit = integer(), volume_gallons = numeric(),
   anoxic_shell_percent = numeric(), fouling_load = character(), notes = character(), stringsAsFactors = FALSE)
 
 empty_oyster_measurements <- function() data.frame(
@@ -70,7 +73,7 @@ empty_species_observations <- function() data.frame(
   present = logical(), count = integer(), fouling_load = character(), stringsAsFactors = FALSE)
 
 empty_structural_observations <- function() data.frame(
-  structural_observation_id = character(), module_number = character(), transect_point = character(),
+  structural_observation_id = character(), site_name = character(), module_number = character(), transect_point = character(),
   transect_point_number = numeric(), structure_type = character(),
   depth_waterward_sediment_cm = numeric(), depth_waterward_shell_cm = numeric(), depth_top_shell_cm = numeric(),
   depth_shoreward_shell_cm = numeric(), depth_shoreward_sediment_cm = numeric(), sediment_waterward_cm = numeric(),

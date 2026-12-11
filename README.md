@@ -14,17 +14,23 @@ golem::run_dev()
 
 The standard development command uses `inst/golem-config.yml`. You can also run `source("dev/run_dev.R")` directly. An installed package can be launched with `rosoyster::run_app()`. The root `app.R` loads the package sources for deployment.
 
+## Update the observer roster
+
+Edit [inst/observers.csv](inst/observers.csv) in Excel or a text editor. Keep the `first_name` and `last_name` headers and enter one person per row. Save as CSV UTF-8 and include it when regenerating the manifest and redeploying the app. The dropdown sorts staff by first name. Choose **Other** to enter additional full names and separate them with semicolons.
+
 ## Review and download
 
-1. Enter event details and stage visual observations, shell samples and structural observations. For each record, enter the transect point number and select the reef position (Waterward, Top or Shoreward). For a shell height entered from unclear handwriting, check **Unclear handwriting** before adding the measurement. Shell samples accept 1 to 50 measurements. Notes can be separated with semicolons.
+1. Enter the **Monitoring group** with the event details. For each visual observation, shell sample, and structural observation, enter the **Site name** and transect point number, then select the reef position (Waterward, Top or Shoreward). For a shell height entered from unclear handwriting, check **Unclear handwriting** before adding the measurement. Shell samples accept 1 to 50 measurements. Notes can be separated with semicolons.
 2. Open **Review & Download**. All six data types have full-data views, including every individual shell measurement and associated-species record.
 3. Select **Finalize event**. Validation runs and the event is frozen with a stable Event ID. Entered records remain visible.
-4. Select **Download event workbook (.xlsx)** to save one file containing all six data types. The filename includes the monitoring date, site and Event ID. Optional individual CSV downloads are in a collapsed section.
+4. Select **Download event workbook (.xlsx)** to save one file containing all six data types. The filename includes the monitoring date, monitoring group and Event ID. Optional individual CSV downloads are in a collapsed section.
 5. Select **Return to editing** to revise the records, then finalize and download the revised workbook again. A revised finalization gets a new Event ID; repeated downloads of the same finalized event retain its ID and content.
 
 The six sheets are Events, Visual_Observations, Oyster_Samples, Oyster_Measurements, Species_Observations and Structural_Observations. Shared Event IDs and sample IDs link the sheets. Every workbook includes all six sheets, even when some have only headers. Column names start in row 1 and stay consistent for future database imports. `export_schema()` is the canonical schema.
 
-The visual, shell sample and structural sheets store `transect_point_number` as a number and reef position in `transect_point` using W, T or S. In `Oyster_Measurements`, `shell_height_uncertain` is TRUE for flagged readings, and `shell_height_mm` stays numeric.
+The Events sheet stores `monitoring_group` once per event. The visual, shell sample and structural sheets store `site_name` for each record, `transect_point_number` as a number, and reef position in `transect_point` using W, T or S. On `Oyster_Samples`, `oysters_through_unit_na` is TRUE when the count is marked N/A. On `Oyster_Measurements`, `shell_height_uncertain` is TRUE for flagged readings, and `shell_height_mm` stays numeric.
+
+Visual observations and shell samples each have an optional Module type field with Bags, Gabion, Corral and Other. The `module_type` column records the type for each row in `Visual_Observations` and `Oyster_Samples`. The visual `reef_type` column retains older records' values.
 
 In `Species_Observations`, `fouling_load` records Low, Medium or High for each rated species from Ivory barnacles through Algae. The sample-level export column is retained for older records and stays blank for new samples.
 

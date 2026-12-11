@@ -1,6 +1,6 @@
 empty_event <- function() data.frame(
   event_id = character(), monitoring_date = character(), monitoring_time = character(),
-  project = character(), site = character(), observers = character(), water_temperature_c = numeric(),
+  project = character(), monitoring_group = character(), observers = character(), water_temperature_c = numeric(),
   salinity_ppt = numeric(), event_notes = character(), protocol = character(), submitted_at = character(),
   submission_status = character(), payload_hash = character(), stringsAsFactors = FALSE)
 
@@ -20,7 +20,37 @@ prepare_exports <- function(payload) {
   tables <- payload
   schema <- export_schema()
   names(tables) <- names(schema)
-  validate_submission(tables)
+  legacy_site <- !"monitoring_group" %in% names(tables$Events) && !is_blank(tables$Events$site)
+  if (legacy_site) {
+    # The old event field contained the site. A permit group cannot be inferred from it.
+    site_name <- as.character(tables$Events$site)
+    names(tables$Events)[names(tables$Events) == "site"] <- "monitoring_group"
+    tables$Events$monitoring_group <- NA_character_
+    for (name in c("Visual_Observations", "Oyster_Samples", "Structural_Observations")) {
+      rows <- tables[[name]]
+      if (nrow(rows)) {
+        if (!"site_name" %in% names(rows)) {
+          rows$site_name <- site_name
+          columns <- append(setdiff(names(rows), "site_name"), "site_name", after = 1L)
+          rows <- rows[columns]
+        } else {
+          missing_site <- is.na(rows$site_name) | !nzchar(trimws(rows$site_name))
+          rows$site_name[missing_site] <- site_name
+        }
+        tables[[name]] <- rows
+      }
+    }
+  }
+  sample_columns <- names(schema$Oyster_Samples)
+  sample_defaults <- list(module_type = "", oysters_through_unit_na = FALSE)
+  missing_sample_columns <- setdiff(names(sample_defaults), names(tables$Oyster_Samples))
+  if (length(missing_sample_columns) && identical(names(tables$Oyster_Samples), setdiff(sample_columns, missing_sample_columns))) {
+    for (column in missing_sample_columns) {
+      tables$Oyster_Samples[[column]] <- rep(sample_defaults[[column]], nrow(tables$Oyster_Samples))
+    }
+    tables$Oyster_Samples <- tables$Oyster_Samples[sample_columns]
+  }
+  validate_submission(tables, require_monitoring_group = !legacy_site)
   tables$Events$submission_status <- "finalized"
   tables$Events$payload_hash <- ""
   for (name in names(tables)) {
@@ -35,9 +65,9 @@ prepare_exports <- function(payload) {
 
 event_filename_prefix <- function(tables) {
   event <- tables$Events
-  site <- gsub("[^A-Za-z0-9_-]+", "_", event$site)
-  site <- substr(site, 1L, 60L)
-  paste0(event$monitoring_date, "_", site, "_", event$event_id)
+  group <- if (is_blank(event$monitoring_group)) "event" else event$monitoring_group
+  group <- substr(gsub("[^A-Za-z0-9_-]+", "_", group), 1L, 60L)
+  paste0(event$monitoring_date, "_", group, "_", event$event_id)
 }
 
 export_filename <- function(tables, name) {

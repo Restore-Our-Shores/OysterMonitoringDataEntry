@@ -13,7 +13,8 @@ draft_controls_ui <- function() {
 }
 
 draft_input_ids <- function() {
-  c(paste0("event-", c("monitoring_date", "monitoring_time", "project", "site", "observers", "water_temperature_c", "salinity_ppt", "event_notes")),
+  c(paste0("event-", c("monitoring_date", "monitoring_time", "project", "monitoring_group", "observers", "other_observers",
+    "water_temperature_c", "salinity_ppt", "event_notes")),
     paste0("visual-", setdiff(names(empty_observations()), "observation_id")),
     paste0("measured-", c(setdiff(names(empty_oyster_samples()), "sample_id"), "shell_height_mm", "shell_height_uncertain",
       paste0("count_", names(COUNT_SPECIES)), paste0("present_", names(PRESENCE_SPECIES)),
@@ -35,8 +36,9 @@ draft_state <- function(input, visual, measured, structural, submission) {
 
 encode_draft <- function(state) as.character(jsonlite::serializeJSON(state, digits = NA))
 
-upgrade_draft_table <- function(table, schema) {
-  defaults <- list(transect_point_number = NA_real_, shell_height_uncertain = NA, module_type = "", fouling_load = NA_character_)
+upgrade_draft_table <- function(table, schema, legacy_site = NA_character_) {
+  defaults <- list(transect_point_number = NA_real_, shell_height_uncertain = NA, module_type = "", fouling_load = NA_character_,
+    site_name = legacy_site, oysters_through_unit_na = FALSE)
   missing <- intersect(setdiff(names(schema), names(table)), names(defaults))
   if (!is.data.frame(table) || !identical(names(table), setdiff(names(schema), missing))) return(table)
   for (name in missing) table[[name]] <- rep(defaults[[name]], nrow(table))
@@ -47,12 +49,23 @@ decode_draft <- function(text) {
   if (!is.character(text) || length(text) != 1L || nchar(text, type = "bytes") > 5e6) stop("Draft backup is too large or invalid.")
   state <- jsonlite::unserializeJSON(text)
   if (!is.list(state) || !identical(state$version, 1L) || !is.list(state$inputs) || !is.list(state$measured)) stop("Unsupported draft backup.")
-  if (!all(names(state$inputs) %in% draft_input_ids()) || anyDuplicated(names(state$inputs)) ||
-      any(vapply(state$inputs, function(x) !is.null(x) && (!is.atomic(x) || length(x) > 1L || is.object(x)), logical(1)))) stop("Draft contains unsupported form controls.")
+  scalar_inputs <- state$inputs[setdiff(names(state$inputs), "event-observers")]
+  observers <- state$inputs[["event-observers"]]
+  if (!all(names(state$inputs) %in% c(draft_input_ids(), "event-site")) || anyDuplicated(names(state$inputs)) ||
+      (!is.null(observers) && (!is.character(observers) || anyNA(observers))) ||
+      any(vapply(scalar_inputs, function(x) !is.null(x) && (!is.atomic(x) || length(x) > 1L || is.object(x)), logical(1)))) stop("Draft contains unsupported form controls.")
+  legacy_type <- LEGACY_REEF_MODULE_TYPES[as.character(state$inputs[["visual-reef_type"]])]
+  if (is_blank(state$inputs[["visual-module_type"]]) && !is_blank(legacy_type)) {
+    state$inputs[["visual-module_type"]] <- unname(legacy_type)
+  }
+  state$inputs[["visual-reef_type"]] <- NULL
+  legacy_site <- state$inputs[["event-site"]]
+  if (is_blank(legacy_site)) legacy_site <- NA_character_
+  state$inputs[["event-site"]] <- NULL
   frames <- list(state$visual, state$measured$samples, state$measured$measurements, state$measured$species, state$structural)
   prototypes <- list(empty_observations(), empty_oyster_samples(), empty_oyster_measurements(), empty_species_observations(), empty_structural_observations())
   for (i in seq_along(frames)) {
-    x <- upgrade_draft_table(frames[[i]], prototypes[[i]])
+    x <- upgrade_draft_table(frames[[i]], prototypes[[i]], as.character(legacy_site))
     if (!is.data.frame(x) || !identical(names(x), names(prototypes[[i]])) || nrow(x) > 10000L ||
         any(vapply(x, function(column) !is.atomic(column) || is.object(column), logical(1)))) stop("Draft contains an invalid monitoring table.")
     for (name in names(x)) {

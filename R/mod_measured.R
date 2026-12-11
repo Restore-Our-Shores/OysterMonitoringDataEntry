@@ -1,28 +1,35 @@
 mod_measured_ui <- function(id) {
   ns <- NS(id)
   tagList(
-    layout_columns(col_widths = c(4, 4, 4),
+    layout_columns(col_widths = c(3, 2, 2, 2, 3),
+      site_name_input(ns),
       textInput(ns("module_number"), span("Module number", class = "required-label")),
       transect_number_input(ns),
-      reef_position_input(ns)),
+      reef_position_input(ns),
+      module_type_input(ns, "Optional. Select the module type for this sample when known.")),
     h5("Shell measurements"),
-    p("Enter 1 to 50 shell heights in millimeters. Select Add measurement or press Enter for each value; you can save a sample before reaching 50.", class = "help-note"),
+    p("Enter 1 to 50 shell heights in millimeters. Type a height and press Enter to add it, or select Add measurement. The cursor returns to the height field for the next entry.", class = "help-note"),
+    uiOutput(ns("sample_in_progress"), role = "status"),
     uiOutput(ns("measurement_progress")),
     div(class = "shell-entry-row",
       numericInput(ns("shell_height_mm"), "Next shell height (mm)", value = NA, min = 0.1, step = 0.1),
       checkboxInput(ns("shell_height_uncertain"), "Unclear handwriting"),
-      actionButton(ns("add_measurement"), "Add measurement", class = "btn-primary"),
+      actionButton(ns("add_measurement"), "Add measurement", class = "btn-primary",
+        `data-shell-height-input` = ns("shell_height_mm")),
       actionButton(ns("undo_measurement"), "Undo last", class = "btn-outline-secondary"),
       actionButton(ns("clear_measurements"), "Clear measurements", class = "btn-outline-danger")),
     p("* marks a height entered from unclear handwriting.", class = "help-note"),
-    tags$script(HTML(sprintf("document.addEventListener('keydown', function(e) { if (e.target.id === '%s' && e.key === 'Enter') { e.preventDefault(); document.getElementById('%s').click(); } });", ns("shell_height_mm"), ns("add_measurement")))),
     uiOutput(ns("measurement_message")),
     div(class = "table-wrap shell-measurements-table", tableOutput(ns("measurements_table"))),
     hr(), h5("Sample totals and condition"),
     layout_columns(col_widths = 3,
       numericInput(ns("total_oysters"), span("Total oysters (including measured shells)", class = "required-label"), value = NA, min = 1, step = 1),
       numericInput(ns("mortality_boxes"), "Mortality (oyster boxes)", value = NA, min = 0, step = 1),
-      numericInput(ns("oysters_through_unit"), "Oysters through unit", value = NA, min = 0, step = 1),
+      div(
+        conditionalPanel("!input.oysters_through_unit_na", ns = ns,
+          numericInput(ns("oysters_through_unit"), "Oysters through unit", value = NA, min = 0, step = 1)),
+        checkboxInput(ns("oysters_through_unit_na"), "Mark oysters through unit as N/A")
+      ),
       numericInput(ns("bridging_within_unit"), "Bridging within unit", value = NA, min = 0, step = 1),
       numericInput(ns("volume_gallons"), "Volume estimate (gallons)", value = NA, min = 0, step = 0.1),
       numericInput(ns("anoxic_shell_percent"), "Anoxic shell (%)", value = NA, min = 0, max = 100, step = 1)),
@@ -40,7 +47,7 @@ mod_measured_ui <- function(id) {
       selectInput(ns(paste0("fouling_load_", code)), FOULING_SPECIES[[code]],
         choices = c("Not observed" = "", FOULING_LOADS), selectize = FALSE)
     })),
-    textAreaInput(ns("notes"), notes_label("Sample notes"), width = "100%", rows = 2), uiOutput(ns("messages")),
+    notes_input(ns("notes"), "Sample notes", rows = 2), uiOutput(ns("messages")),
     div(class = "d-flex justify-content-between align-items-center sticky-actions",
       span(textOutput(ns("staged_count"), inline = TRUE), class = "help-note"),
       actionButton(ns("add_sample"), "Add shell sample", class = "btn-primary btn-lg")))
@@ -51,6 +58,24 @@ mod_measured_server <- function(id) {
     samples <- reactiveVal(empty_oyster_samples()); measurements <- reactiveVal(empty_oyster_measurements()); species <- reactiveVal(empty_species_observations())
     empty_pending <- empty_oyster_measurements()[c("shell_height_mm", "shell_height_uncertain")]
     pending <- reactiveVal(empty_pending)
+    sample_numbers <- c("transect_point_number", "total_oysters", "mortality_boxes", "oysters_through_unit",
+      "bridging_within_unit", "volume_gallons", "anoxic_shell_percent")
+    count_inputs <- paste0("count_", names(COUNT_SPECIES))
+    presence_inputs <- paste0("present_", names(PRESENCE_ONLY_SPECIES))
+    load_inputs <- paste0("fouling_load_", names(FOULING_SPECIES))
+    in_progress <- reactive({
+      fields <- c("site_name", "module_number", "transect_point", "module_type", "notes", "shell_height_mm", sample_numbers, load_inputs)
+      nrow(pending()) > 0L ||
+        any(vapply(fields, function(id) !is_blank(input[[id]]), logical(1))) ||
+        any(vapply(c("shell_height_uncertain", "oysters_through_unit_na", presence_inputs), function(id) isTRUE(input[[id]]), logical(1))) ||
+        any(vapply(count_inputs, function(id) !is_blank(input[[id]]) && input[[id]] != 0, logical(1)))
+    })
+    output$sample_in_progress <- renderUI({
+      if (in_progress()) {
+        div(class = "alert alert-warning py-2",
+          strong("Sample in progress. "), "Select Add shell sample to include it in your event.")
+      }
+    })
     output$measurement_progress <- renderUI({
       complete <- nrow(pending())
       div(class = paste("alert py-2", if (complete > 0) "alert-success" else "alert-info"), strong("Measured: "), complete, " (up to 50)")
@@ -76,6 +101,7 @@ mod_measured_server <- function(id) {
       pending(rbind(pending(), data.frame(shell_height_mm = value,
         shell_height_uncertain = isTRUE(input$shell_height_uncertain))))
       reset_height_input()
+      session$sendCustomMessage("focus-shell-height", session$ns("shell_height_mm"))
       output$measurement_message <- renderUI(NULL)
     })
     observeEvent(input$undo_measurement, {
@@ -88,21 +114,27 @@ mod_measured_server <- function(id) {
       output$measurement_message <- renderUI(NULL)
     })
     current_sample <- reactive(list(
-      sample_id = new_uuid(), module_number = trimws(input$module_number %||% ""), transect_point = input$transect_point %||% "",
+      sample_id = new_uuid(), site_name = trimws(input$site_name %||% ""),
+      module_number = trimws(input$module_number %||% ""), transect_point = input$transect_point %||% "",
       transect_point_number = input$transect_point_number %||% NA_real_,
+      module_type = input$module_type %||% "",
       total_oysters = input$total_oysters %||% NA_real_, mortality_boxes = input$mortality_boxes %||% NA_real_,
-      oysters_through_unit = input$oysters_through_unit %||% NA_real_, bridging_within_unit = input$bridging_within_unit %||% NA_real_,
+      oysters_through_unit = if (isTRUE(input$oysters_through_unit_na)) NA_real_ else input$oysters_through_unit %||% NA_real_,
+      oysters_through_unit_na = isTRUE(input$oysters_through_unit_na),
+      bridging_within_unit = input$bridging_within_unit %||% NA_real_,
       volume_gallons = input$volume_gallons %||% NA_real_, anoxic_shell_percent = input$anoxic_shell_percent %||% NA_real_,
       fouling_load = NA_character_, notes = trimws(input$notes %||% "")))
     reset_form <- function() {
+      updateTextInput(session, "site_name", value = "")
       updateTextInput(session, "module_number", value = ""); updateSelectInput(session, "transect_point", selected = "")
-      updateNumericInput(session, "transect_point_number", value = NA)
+      updateSelectInput(session, "module_type", selected = "")
       pending(empty_pending)
       reset_height_input()
-      for (id in c("total_oysters", "mortality_boxes", "oysters_through_unit", "bridging_within_unit", "volume_gallons", "anoxic_shell_percent")) updateNumericInput(session, id, value = NA)
-      for (code in names(COUNT_SPECIES)) updateNumericInput(session, paste0("count_", code), value = 0)
-      for (code in names(PRESENCE_ONLY_SPECIES)) updateCheckboxInput(session, paste0("present_", code), value = FALSE)
-      for (code in names(FOULING_SPECIES)) updateSelectInput(session, paste0("fouling_load_", code), selected = "")
+      updateCheckboxInput(session, "oysters_through_unit_na", value = FALSE)
+      for (id in sample_numbers) updateNumericInput(session, id, value = NA)
+      for (id in count_inputs) updateNumericInput(session, id, value = 0)
+      for (id in presence_inputs) updateCheckboxInput(session, id, value = FALSE)
+      for (id in load_inputs) updateSelectInput(session, id, selected = "")
       updateTextAreaInput(session, "notes", value = "")
     }
     observeEvent(input$add_sample, {
@@ -135,6 +167,7 @@ mod_measured_server <- function(id) {
     })
     clear_all <- function() { samples(empty_oyster_samples()); measurements(empty_oyster_measurements()); species(empty_species_observations()) }
     list(samples = reactive(samples()), measurements = reactive(measurements()), species = reactive(species()),
+      in_progress = in_progress,
       sizes = reactive(pending()$shell_height_mm),
       shell_height_uncertain = reactive(pending()$shell_height_uncertain), clear_all = clear_all,
       restore = function(state) {

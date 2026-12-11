@@ -65,3 +65,19 @@ test('date recovery uses the datepicker binding shipped by Shiny', () => {
   assert.equal(b.elements[0].value, '2026-11-10');
   assert.equal(b.sent.length, 0, 'restoration must not overwrite typed binding events');
 });
+
+test('observer recovery restores both roster names and typed names', () => {
+  const b = browser();
+  const options = [];
+  const field = {id: 'event-observers', selectize: {
+    addOption: option => options.push(option.value),
+    setValue: value => { field.value = Array.from(value); }
+  }};
+  b.elements.push(field);
+  for (const saved of ['First Observer, Second Observer', 'First Observer; Second Observer', ['First Observer', 'Second Observer']]) {
+    options.length = 0;
+    b.handlers['draft-restore-inputs']({'event-observers': saved});
+    assert.deepEqual(options, ['First Observer', 'Second Observer']);
+    assert.deepEqual(field.value, options);
+  }
+});

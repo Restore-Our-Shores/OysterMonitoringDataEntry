@@ -2555,55 +2555,58 @@
       "checksum": "4c36da6aa24ae0281ab4273c5804b0ff"
     },
     "R/app_server.R": {
-      "checksum": "8ce832b9ed0963b38ec2e98060e19b1a"
+      "checksum": "b48c9998f9cd11d58de3613c67b00a38"
     },
     "R/app_ui.R": {
-      "checksum": "8cf89681e67ac7a2f8ffe88bf8d0a83c"
+      "checksum": "0a137bbb74acb88404662a1bedde04e9"
     },
     "R/constants.R": {
-      "checksum": "ca8841c2807643fee76744e3079fd20f"
+      "checksum": "9a5584a48e2ecac89c0a0302ab5abec0"
     },
     "R/drafts.R": {
-      "checksum": "6637081113104b884e641b8e1c8e762d"
+      "checksum": "7e219d639148217e4b86e582b1809ee1"
+    },
+    "R/field_entry_guide.R": {
+      "checksum": "adcf3c06f226e07890069bf16bfa5307"
     },
     "R/mod_event.R": {
-      "checksum": "93771a81bec5ce31ff4b10117e0d7641"
+      "checksum": "365f3dea89c72d3ae21bdd182ab8ed76"
     },
     "R/mod_measured.R": {
-      "checksum": "32773f5b27fcfc9edece44efcee4b221"
+      "checksum": "0159a4b33bb14383066253f80bf8ae3c"
     },
     "R/mod_review.R": {
-      "checksum": "b144211e74e0473a1c771db6dce8a261"
+      "checksum": "1fc1ced90cc0858cbbd020d783182104"
     },
     "R/mod_structural.R": {
-      "checksum": "d627d9a1265474f0878967284e8538c0"
+      "checksum": "e640d67bda63f71f87499039ce84cd5f"
     },
     "R/mod_visual.R": {
-      "checksum": "3b06cf3eaedffa21b680bd88087ec2ed"
+      "checksum": "4ba061ae56530597bcff1e82117ab9c9"
     },
     "R/run_app.R": {
       "checksum": "78a705749c330f9c4e9d39ebe0effe9a"
     },
     "R/storage.R": {
-      "checksum": "af3e37f872abcf73133834d1099e1047"
+      "checksum": "8d45de250c1aba59a37ecd0c65ad086c"
     },
     "R/ui_helpers.R": {
-      "checksum": "d7e496ee9b69ccd2dabf06bf48e733a9"
+      "checksum": "525125b7fef177cb8f58975b224d1d90"
     },
     "R/validation.R": {
-      "checksum": "228e832566e0f1da0d60b4b10e1990df"
+      "checksum": "332ae2de15a6113062b4df992b1e2d7f"
     },
     "app.R": {
       "checksum": "767ebc44424c40b5dfe448e548b9d27b"
     },
     "inst/app/www/app.css": {
-      "checksum": "32bed1a209271b721bda0e6593012079"
+      "checksum": "b5ffc5ab29e1145edfbb27a30dcc4d58"
     },
     "inst/app/www/drafts.js": {
-      "checksum": "29ec5c640967b6153640c90c9badb746"
+      "checksum": "d205ddc4b73deaa2c84be8a2b70c6990"
     },
     "inst/app/www/form-state.js": {
-      "checksum": "97037a6c508a285a1446367fe801aa2e"
+      "checksum": "fec7c3116ef523b216c259c035f376ca"
     },
     "inst/app/www/restore-our-shores-logo.jpg": {
       "checksum": "0a02fcac254363c9968b73137984b8ae"
@@ -2613,6 +2616,9 @@
     },
     "inst/golem-config.yml": {
       "checksum": "b678ca331ccb3dda7b2a08b130d0800f"
+    },
+    "inst/observers.csv": {
+      "checksum": "19bca1f43662573d091674427adf17d5"
     },
     "man/export_schema.Rd": {
       "checksum": "98ec56c3cd9d281f14f8028887adde38"

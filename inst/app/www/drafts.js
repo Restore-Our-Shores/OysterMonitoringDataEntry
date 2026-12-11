@@ -29,7 +29,11 @@
     function restore(id, value) {
       const el = document.getElementById(id);
       if (!el) return false;
-      if (el.selectize) el.selectize.setValue(value);
+      if (id === "event-observers" && el.selectize) {
+        const names = (Array.isArray(value) ? value : (value || "").split(/[;,]/)).map(name => name.trim()).filter(Boolean);
+        names.forEach(name => el.selectize.addOption({value: name, label: name}));
+        el.selectize.setValue(names);
+      } else if (el.selectize) el.selectize.setValue(value);
       else if (el.type === "checkbox") { el.checked = !!value; $(el).trigger("change"); }
       else if ($(el).hasClass("shiny-date-input")) {
         $(el).find("input").bsDatepicker("update", value);
