@@ -69,7 +69,7 @@ page_navbar(
     div(
       class = "container-xl py-4",
       div(class = "page-heading", span("Step 3", class = "page-kicker"), h1("Visual survey observations"),
-          p("Add one observation for each module and transect point. Event information remains attached automatically.")),
+          p("Add one observation for each module, transect point number, and reef position.")),
       card(
         class = "section-card",
         card_header("3. Add an observation"),

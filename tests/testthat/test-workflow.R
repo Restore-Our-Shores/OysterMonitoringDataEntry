@@ -5,7 +5,8 @@ test_that("finalization retains all records for viewing and repeated exports unt
       "event-monitoring_date" = as.Date("2026-11-16"), "event-monitoring_time" = "09:30",
       "event-project" = "Test", "event-site" = "Test reef", "event-observers" = "Test observer",
       "event-water_temperature_c" = NULL, "event-salinity_ppt" = NULL, "event-event_notes" = "",
-      "visual-module_number" = "M1", "visual-transect_point" = "W", "visual-reef_type" = "Bag", "visual-module_type" = "bags",
+      "visual-module_number" = "M1", "visual-transect_point" = "W", "visual-transect_point_number" = 4,
+      "visual-reef_type" = "Bag", "visual-module_type" = "bags",
       "visual-live_oysters_count" = 10, "visual-sav_count" = 10, "visual-fouling_count" = 10,
       "visual-substrate_count" = 10, "visual-sediment_count" = 10,
       "visual-notes" = "First note; second note")

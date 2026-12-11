@@ -66,6 +66,15 @@ mod_review_server <- function(id, event, visual, measured, structural, submissio
       output[[paste0("table_", key)]] <- renderTable({
         data <- displayed_tables()[[key]]
         if (!nrow(data)) return(data.frame(Status = "No records entered for this data type."))
+        if ("transect_point" %in% names(data)) {
+          data$transect_point <- names(TRANSECT_POINTS)[match(data$transect_point, TRANSECT_POINTS)]
+          names(data)[names(data) == "transect_point"] <- "Reef position"
+          names(data)[names(data) == "transect_point_number"] <- "Transect point number"
+        }
+        if (key == "Oyster_Measurements") {
+          data$shell_height_uncertain <- ifelse(data$shell_height_uncertain, "Yes", "No")
+          names(data)[names(data) == "shell_height_uncertain"] <- "Unclear handwriting"
+        }
         data
       }, striped = TRUE, hover = TRUE, spacing = "s", digits = 3)
       output[[paste0("download_", key)]] <- downloadHandler(

@@ -15,7 +15,7 @@ draft_controls_ui <- function() {
 draft_input_ids <- function() {
   c(paste0("event-", c("monitoring_date", "monitoring_time", "project", "site", "observers", "water_temperature_c", "salinity_ppt", "event_notes")),
     paste0("visual-", setdiff(names(empty_observations()), "observation_id")),
-    paste0("measured-", c(setdiff(names(empty_oyster_samples()), "sample_id"), "shell_height_mm",
+    paste0("measured-", c(setdiff(names(empty_oyster_samples()), "sample_id"), "shell_height_mm", "shell_height_uncertain",
       paste0("count_", names(COUNT_SPECIES)), paste0("present_", names(PRESENCE_SPECIES)))),
     paste0("structural-", setdiff(names(empty_structural_observations()), "structural_observation_id")))
 }
@@ -27,27 +27,31 @@ draft_state <- function(input, visual, measured, structural, submission) {
   raw <- lapply(raw, function(value) if (inherits(value, "Date")) as.character(value) else value)
   list(version = 1L, inputs = raw, visual = visual$observations(),
     measured = list(samples = measured$samples(), measurements = measured$measurements(),
-      species = measured$species(), sizes = measured$sizes()),
+      species = measured$species(), sizes = measured$sizes(),
+      shell_height_uncertain = measured$shell_height_uncertain()),
     structural = structural$observations(), submission = submission())
 }
 
 encode_draft <- function(state) as.character(jsonlite::serializeJSON(state, digits = NA))
 
+upgrade_draft_table <- function(table, schema) {
+  defaults <- list(transect_point_number = NA_real_, shell_height_uncertain = NA, module_type = "")
+  missing <- intersect(setdiff(names(schema), names(table)), names(defaults))
+  if (!is.data.frame(table) || !identical(names(table), setdiff(names(schema), missing))) return(table)
+  for (name in missing) table[[name]] <- rep(defaults[[name]], nrow(table))
+  table[names(schema)]
+}
+
 decode_draft <- function(text) {
   if (!is.character(text) || length(text) != 1L || nchar(text, type = "bytes") > 5e6) stop("Draft backup is too large or invalid.")
   state <- jsonlite::unserializeJSON(text)
   if (!is.list(state) || !identical(state$version, 1L) || !is.list(state$inputs) || !is.list(state$measured)) stop("Unsupported draft backup.")
-  # Unsent drafts from 0.2.0 predate the optional visual module type.
-  if (is.data.frame(state$visual) &&
-      identical(names(state$visual), setdiff(names(empty_observations()), "module_type"))) {
-    state$visual$module_type <- rep("", nrow(state$visual))
-  }
   if (!all(names(state$inputs) %in% draft_input_ids()) || anyDuplicated(names(state$inputs)) ||
       any(vapply(state$inputs, function(x) !is.null(x) && (!is.atomic(x) || length(x) > 1L || is.object(x)), logical(1)))) stop("Draft contains unsupported form controls.")
   frames <- list(state$visual, state$measured$samples, state$measured$measurements, state$measured$species, state$structural)
   prototypes <- list(empty_observations(), empty_oyster_samples(), empty_oyster_measurements(), empty_species_observations(), empty_structural_observations())
   for (i in seq_along(frames)) {
-    x <- frames[[i]]
+    x <- upgrade_draft_table(frames[[i]], prototypes[[i]])
     if (!is.data.frame(x) || !identical(names(x), names(prototypes[[i]])) || nrow(x) > 10000L ||
         any(vapply(x, function(column) !is.atomic(column) || is.object(column), logical(1)))) stop("Draft contains an invalid monitoring table.")
     for (name in names(x)) {
@@ -70,17 +74,21 @@ decode_draft <- function(text) {
   state$structural <- frames[[5]]
   if (!is.numeric(state$measured$sizes) || length(state$measured$sizes) > 50L ||
       any(!is.finite(state$measured$sizes) | state$measured$sizes <= 0)) stop("Draft contains invalid shell measurements.")
+  flags <- state$measured$shell_height_uncertain %||% rep(FALSE, length(state$measured$sizes))
+  if (!is.logical(flags) || length(flags) != length(state$measured$sizes) || anyNA(flags)) stop("Draft contains invalid shell handwriting flags.")
+  state$measured$shell_height_uncertain <- flags
   if (!is.null(state$submission)) {
     args <- c("event", "visual_observations", "oyster_samples", "oyster_measurements", "species_observations", "structural_observations")
     if (!is.list(state$submission) || !identical(names(state$submission), args)) stop("Draft contains an invalid pending submission.")
-    old_visual <- state$submission$visual_observations
-    if (nrow(old_visual) && !"module_type" %in% names(old_visual)) {
-      old_visual$module_type <- ""
-      state$submission$visual_observations <- old_visual[names(export_schema()$Visual_Observations)]
+    schema <- export_schema()
+    for (i in seq_along(args)[-1L]) {
+      if (nrow(state$submission[[i]])) {
+        state$submission[[i]] <- upgrade_draft_table(state$submission[[i]], schema[[i]])
+      } else {
+        state$submission[[i]] <- upgrade_draft_table(state$submission[[i]], prototypes[[i - 1L]])
+      }
     }
-    tables <- state$submission
-    names(tables) <- names(export_schema())
-    validate_submission(tables)
+    prepare_exports(state$submission)
   }
   state
 }

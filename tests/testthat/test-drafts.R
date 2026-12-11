@@ -3,7 +3,7 @@ test_that("draft backups preserve partial measurements and frozen submission IDs
   state <- list(version = 1L, inputs = list("event-site" = "Test reef"),
     visual = p$visual_observations[names(empty_observations())],
     measured = list(samples = empty_oyster_samples(), measurements = empty_oyster_measurements(),
-      species = empty_species_observations(), sizes = c(20, 21, 22)),
+      species = empty_species_observations(), sizes = c(20, 21, 22), shell_height_uncertain = c(FALSE, TRUE, FALSE)),
     structural = empty_structural_observations(), submission = p)
   restored <- decode_draft(encode_draft(state))
   expect_identical(restored, state)
@@ -15,7 +15,14 @@ test_that("draft backups preserve partial measurements and frozen submission IDs
   expect_identical(restored$submission$event$event_id, p$event$event_id)
   legacy <- state
   legacy$visual$module_type <- NULL
-  expect_identical(decode_draft(encode_draft(legacy))$visual$module_type, "")
+  legacy$visual$transect_point_number <- NULL
+  legacy$submission$visual_observations$transect_point_number <- NULL
+  legacy$measured$shell_height_uncertain <- NULL
+  upgraded <- decode_draft(encode_draft(legacy))
+  expect_identical(upgraded$visual$module_type, "")
+  expect_identical(upgraded$visual$transect_point_number, NA_real_)
+  expect_identical(upgraded$measured$shell_height_uncertain, rep(FALSE, 3))
+  expect_identical(prepare_exports(upgraded$submission)$Visual_Observations$transect_point_number, NA_real_)
   legacy$submission <- NULL
   upgraded <- decode_draft(encode_draft(legacy))
   expect_identical(upgraded$visual$module_type, "")
@@ -32,7 +39,7 @@ test_that("draft backups preserve partial measurements and frozen submission IDs
 
 test_that("visual warning confirmation stages one observation", {
   shiny::testServer(mod_visual_server, args = list(id = "visual"), {
-    session$setInputs(module_number = "M1", transect_point = "W", reef_type = "Bag",
+    session$setInputs(module_number = "M1", transect_point = "W", transect_point_number = 4, reef_type = "Bag",
       live_oysters_count = 9, sav_count = 10, fouling_count = 10, substrate_count = 10, sediment_count = 10,
       depth_waterward_cm = NA_real_, depth_top_cm = NA_real_, depth_shoreward_cm = NA_real_,
       sediment_waterward_cm = NA_real_, sediment_top_cm = NA_real_, sediment_shoreward_cm = NA_real_,

@@ -20,15 +20,18 @@ validate_event <- function(event) {
   unique(errors)
 }
 
-validate_location <- function(obs) {
+validate_location <- function(obs, require_transect_number = TRUE) {
   errors <- character()
   if (is_blank(obs$module_number)) errors <- c(errors, "Module number is required.")
-  if (is_blank(obs$transect_point) || !obs$transect_point %in% unname(TRANSECT_POINTS)) errors <- c(errors, "Select a valid transect point.")
+  if (is_blank(obs$transect_point) || !obs$transect_point %in% unname(TRANSECT_POINTS)) errors <- c(errors, "Select a reef position.")
+  if (!valid_number(obs$transect_point_number, integer = TRUE, required = require_transect_number)) {
+    errors <- c(errors, "Enter a nonnegative whole number for the transect point.")
+  }
   errors
 }
 
-validate_observation <- function(obs) {
-  errors <- validate_location(obs)
+validate_observation <- function(obs, require_transect_number = TRUE) {
+  errors <- validate_location(obs, require_transect_number)
   warnings <- character()
   if (is_blank(obs$reef_type) || !obs$reef_type %in% REEF_TYPES) errors <- c(errors, "Select a valid reef type.")
   if (!is_blank(obs$module_type) && !obs$module_type %in% MODULE_TYPES) errors <- c(errors, "Select bags or gabion for module type.")
@@ -45,8 +48,8 @@ validate_observation <- function(obs) {
   list(errors = unique(errors), warnings = warnings)
 }
 
-validate_oyster_sample <- function(sample, sizes) {
-  errors <- validate_location(sample)
+validate_oyster_sample <- function(sample, sizes, require_transect_number = TRUE) {
+  errors <- validate_location(sample, require_transect_number)
   if (length(sizes) < 1L || length(sizes) > 50L || !is.numeric(sizes) || any(!is.finite(sizes) | sizes <= 0)) errors <- c(errors, "Enter 1 to 50 finite shell heights greater than 0 mm.")
   if (!valid_number(sample$total_oysters, max(1L, length(sizes)), integer = TRUE, required = TRUE)) errors <- c(errors, "Total oysters is required and must be a whole number at least as large as the number of measured shells.")
   counts <- sample[c("mortality_boxes", "oysters_through_unit", "bridging_within_unit")]
@@ -57,8 +60,8 @@ validate_oyster_sample <- function(sample, sizes) {
   unique(errors)
 }
 
-validate_structural_observation <- function(obs) {
-  errors <- validate_location(obs)
+validate_structural_observation <- function(obs, require_transect_number = TRUE) {
+  errors <- validate_location(obs, require_transect_number)
   if (is_blank(obs$structure_type) || !obs$structure_type %in% STRUCTURE_TYPES) errors <- c(errors, "Select a valid structure type.")
   values <- obs[grep("^(depth|sediment)_", names(obs), value = TRUE)]
   if (!all(vapply(values, valid_number, logical(1)))) errors <- c(errors, "Depth and sediment measurements must be finite and nonnegative.")
@@ -80,8 +83,11 @@ validate_submission <- function(tables) {
   validate_rows <- function(rows, fun) {
     unlist(lapply(seq_len(nrow(rows)), function(i) fun(as.list(rows[i, , drop = FALSE]))), use.names = FALSE)
   }
-  errors <- c(errors, validate_rows(tables$Visual_Observations, function(x) validate_observation(x)$errors),
-    validate_rows(tables$Structural_Observations, validate_structural_observation))
+  # Older draft backups may lack point numbers. New records require them at entry.
+  errors <- c(errors, validate_rows(tables$Visual_Observations,
+    function(x) validate_observation(x, require_transect_number = FALSE)$errors),
+    validate_rows(tables$Structural_Observations,
+      function(x) validate_structural_observation(x, require_transect_number = FALSE)))
   samples <- tables$Oyster_Samples
   measures <- tables$Oyster_Measurements
   species <- tables$Species_Observations
@@ -93,11 +99,12 @@ validate_submission <- function(tables) {
     }
   }
   if (nrow(measures) && !all(measures$sample_id %in% samples$sample_id)) errors <- c(errors, "Shell measurements refer to an unknown sample.")
+  if (nrow(measures) && !is.logical(measures$shell_height_uncertain)) errors <- c(errors, "Shell handwriting flags must be true, false, or blank.")
   if (nrow(species) && !all(species$sample_id %in% samples$sample_id)) errors <- c(errors, "Species observations refer to an unknown sample.")
   for (i in seq_len(nrow(samples))) {
     sample <- samples[i, , drop = FALSE]
     m <- measures[measures$sample_id == sample$sample_id, , drop = FALSE]
-    errors <- c(errors, validate_oyster_sample(as.list(sample), m$shell_height_mm))
+    errors <- c(errors, validate_oyster_sample(as.list(sample), m$shell_height_mm, require_transect_number = FALSE))
     if (anyNA(m$oyster_number) || !is.numeric(m$oyster_number) ||
         !identical(as.numeric(sort(m$oyster_number)), as.numeric(seq_len(nrow(m))))) errors <- c(errors, "Shell measurement numbers must be consecutive whole numbers starting at 1.")
     s <- species[species$sample_id == sample$sample_id, , drop = FALSE]

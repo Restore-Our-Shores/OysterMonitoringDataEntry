@@ -1,9 +1,10 @@
 mod_structural_ui <- function(id) {
   ns <- NS(id)
   tagList(
-    layout_columns(col_widths = c(4, 4, 4),
+    layout_columns(col_widths = c(3, 3, 3, 3),
       textInput(ns("module_number"), span("Module number", class = "required-label")),
-      selectInput(ns("transect_point"), span("Transect point", class = "required-label"), choices = c("Select..." = "", TRANSECT_POINTS)),
+      transect_number_input(ns),
+      reef_position_input(ns),
       selectInput(ns("structure_type"), span("Structure type", class = "required-label"), choices = c("Select..." = "", STRUCTURE_TYPES))),
     uiOutput(ns("depth_fields")), h5("Sediment accrual"),
     layout_columns(col_widths = c(4, 4, 4),
@@ -45,7 +46,9 @@ mod_structural_server <- function(id) {
     current <- reactive({
       is_corral <- identical(input$structure_type, "Corral")
       list(
-      structural_observation_id = new_uuid(), module_number = trimws(input$module_number %||% ""), transect_point = input$transect_point %||% "", structure_type = input$structure_type %||% "",
+      structural_observation_id = new_uuid(), module_number = trimws(input$module_number %||% ""),
+      transect_point = input$transect_point %||% "", transect_point_number = value("transect_point_number"),
+      structure_type = input$structure_type %||% "",
       depth_waterward_sediment_cm = value("depth_waterward_sediment_cm"), depth_waterward_shell_cm = if (is_corral) value("depth_waterward_shell_cm") else NA_real_,
       depth_top_shell_cm = value("depth_top_shell_cm"), depth_shoreward_shell_cm = if (is_corral) value("depth_shoreward_shell_cm") else NA_real_,
       depth_shoreward_sediment_cm = value("depth_shoreward_sediment_cm"), sediment_waterward_cm = value("sediment_waterward_cm"),
@@ -56,7 +59,7 @@ mod_structural_server <- function(id) {
     output$staged_count <- renderText(sprintf("%d structural observation(s) staged", nrow(observations())))
     reset_form <- function() {
       updateTextInput(session, "module_number", value = ""); updateSelectInput(session, "transect_point", selected = ""); updateSelectInput(session, "structure_type", selected = "")
-      for (id in c("sediment_waterward_cm", "sediment_top_cm", "sediment_shoreward_cm")) updateNumericInput(session, id, value = NA)
+      for (id in c("transect_point_number", "sediment_waterward_cm", "sediment_top_cm", "sediment_shoreward_cm")) updateNumericInput(session, id, value = NA)
       for (id in c("damage_observed", "macroalgae_observed", "materials_missing")) updateCheckboxInput(session, id, value = FALSE)
       updateTextAreaInput(session, "notes", value = "")
     }

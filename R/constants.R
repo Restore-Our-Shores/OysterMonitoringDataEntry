@@ -15,6 +15,7 @@ empty_observations <- function() {
     observation_id = character(),
     module_number = character(),
     transect_point = character(),
+    transect_point_number = numeric(),
     reef_type = character(),
     live_oysters_count = integer(),
     sav_count = integer(),
@@ -50,19 +51,21 @@ PRESENCE_SPECIES <- c(
 )
 
 empty_oyster_samples <- function() data.frame(
-  sample_id = character(), module_number = character(), transect_point = character(), total_oysters = integer(),
+  sample_id = character(), module_number = character(), transect_point = character(), transect_point_number = numeric(), total_oysters = integer(),
   mortality_boxes = integer(), oysters_through_unit = integer(), bridging_within_unit = integer(), volume_gallons = numeric(),
   anoxic_shell_percent = numeric(), fouling_load = character(), notes = character(), stringsAsFactors = FALSE)
 
 empty_oyster_measurements <- function() data.frame(
-  sample_id = character(), oyster_number = integer(), shell_height_mm = numeric(), stringsAsFactors = FALSE)
+  sample_id = character(), oyster_number = integer(), shell_height_mm = numeric(),
+  shell_height_uncertain = logical(), stringsAsFactors = FALSE)
 
 empty_species_observations <- function() data.frame(
   sample_id = character(), species_code = character(), species_label = character(), observation_type = character(),
   present = logical(), count = integer(), stringsAsFactors = FALSE)
 
 empty_structural_observations <- function() data.frame(
-  structural_observation_id = character(), module_number = character(), transect_point = character(), structure_type = character(),
+  structural_observation_id = character(), module_number = character(), transect_point = character(),
+  transect_point_number = numeric(), structure_type = character(),
   depth_waterward_sediment_cm = numeric(), depth_waterward_shell_cm = numeric(), depth_top_shell_cm = numeric(),
   depth_shoreward_shell_cm = numeric(), depth_shoreward_sediment_cm = numeric(), sediment_waterward_cm = numeric(),
   sediment_top_cm = numeric(), sediment_shoreward_cm = numeric(), damage_observed = logical(), macroalgae_observed = logical(),

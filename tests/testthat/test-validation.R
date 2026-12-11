@@ -10,6 +10,7 @@ test_that("invalid and fractional counts are rejected without truncation", {
   event$monitoring_time <- "25:10"
   expect_match(paste(validate_event(event), collapse = " "), "Time")
   sample <- as.list(empty_oyster_samples()[1, ]); sample$module_number <- "M1"; sample$transect_point <- "W"
+  sample$transect_point_number <- 4
   expect_match(paste(validate_oyster_sample(sample, rep(25, 50)), collapse = " "), "Total oysters")
   sample$total_oysters <- 50
   expect_length(validate_oyster_sample(sample, rep(25, 50)), 0)
@@ -19,6 +20,18 @@ test_that("invalid and fractional counts are rejected without truncation", {
   expect_gt(length(validate_oyster_sample(sample, rep(25, 51))), 0)
   expect_gt(length(validate_oyster_sample(sample, rep(25, 4))), 0)
   expect_gt(length(validate_oyster_sample(sample, c(Inf, rep(25, 49)))), 0)
+})
+
+test_that("entry requires a whole transect point number and a separate reef position", {
+  obs <- list(module_number = "M1", transect_point = "T", transect_point_number = 0)
+  expect_length(validate_location(obs), 0)
+  for (number in c(NA_real_, 2.5, -1, Inf)) {
+    obs$transect_point_number <- number
+    expect_match(validate_location(obs), "nonnegative whole number")
+  }
+  obs$transect_point_number <- 12
+  obs$transect_point <- ""
+  expect_match(validate_location(obs), "reef position")
 })
 
 test_that("visual module type accepts only the offered choices or a blank", {

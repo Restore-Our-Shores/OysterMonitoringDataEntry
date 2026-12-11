@@ -4,6 +4,7 @@ fixture_payload <- function() {
     salinity_ppt = 25, event_notes = "Test only", protocol = "oyster_reef_monitoring", submitted_at = "2026-11-16T09:30:00-0500")
   v <- as.list(empty_observations()[1, ])
   v$observation_id <- new_uuid(); v$module_number <- "M1"; v$transect_point <- "W"; v$reef_type <- "Bag"
+  v$transect_point_number <- 4
   for (name in names(COVER_FIELDS)) v[[name]] <- 10
   v$notes <- "=A1"
   v$event_id <- e$event_id; v$submitted_at <- e$submitted_at

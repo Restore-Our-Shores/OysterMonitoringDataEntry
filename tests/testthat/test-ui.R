@@ -4,6 +4,10 @@ test_that("all workflow controls and packaged assets render", {
   html <- paste(rendered$html, rendered$head)
   expect_match(html, 'id="event-site"', fixed = TRUE)
   expect_match(html, 'id="measured-shell_height_mm"', fixed = TRUE)
+  expect_match(html, 'id="measured-shell_height_uncertain"', fixed = TRUE)
+  for (module in c("visual", "measured", "structural")) {
+    expect_match(html, paste0('id="', module, '-transect_point_number" type="number"'), fixed = TRUE)
+  }
   expect_match(html, 'id="visual-add_observation"', fixed = TRUE)
   expect_match(html, 'id="visual-module_type"', fixed = TRUE)
   expect_match(html, '<option value="bags">bags</option>', fixed = TRUE)

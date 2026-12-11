@@ -16,13 +16,15 @@ The standard development command uses `inst/golem-config.yml`. You can also run 
 
 ## Review and download
 
-1. Enter event details and stage visual observations, shell samples and structural observations. Shell samples accept 1 to 50 measurements. Notes can be separated with semicolons.
+1. Enter event details and stage visual observations, shell samples and structural observations. For each record, enter the transect point number and select the reef position (Waterward, Top or Shoreward). For a shell height entered from unclear handwriting, check **Unclear handwriting** before adding the measurement. Shell samples accept 1 to 50 measurements. Notes can be separated with semicolons.
 2. Open **Review & Download**. All six data types have full-data views, including every individual shell measurement and associated-species record.
 3. Select **Finalize event**. Validation runs and the event is frozen with a stable Event ID. Entered records remain visible.
 4. Select **Download event workbook (.xlsx)** to save one file containing all six data types. The filename includes the monitoring date, site and Event ID. Optional individual CSV downloads are in a collapsed section.
 5. Select **Return to editing** to revise the records, then finalize and download the revised workbook again. A revised finalization gets a new Event ID; repeated downloads of the same finalized event retain its ID and content.
 
 The six sheets are Events, Visual_Observations, Oyster_Samples, Oyster_Measurements, Species_Observations and Structural_Observations. Shared Event IDs and sample IDs link the sheets. Every workbook includes all six sheets, even when some have only headers. Column names start in row 1 and stay consistent for future database imports. `export_schema()` is the canonical schema.
+
+The visual, shell sample and structural sheets store `transect_point_number` as a number and reef position in `transect_point` using W, T or S. In `Oyster_Measurements`, `shell_height_uncertain` is TRUE for flagged readings, and `shell_height_mm` stays numeric.
 
 **Save location:** **Choose save location** opens a Save As picker in supported desktop browsers over HTTPS or localhost. The workbook download button works through normal browser download controls in other browsers; configure the browser to ask where to save the file when needed. The app cannot choose a directory on a user's computer through a server-side path selector.
 

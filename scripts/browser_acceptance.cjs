@@ -46,6 +46,7 @@ fs.mkdirSync(exportDir, {recursive: true});
     const addVisual = async (p, module, type) => {
       await nav(p, 'visual_survey');
       await p.locator('#visual-module_number').fill(module);
+      await p.locator('#visual-transect_point_number').fill('4');
       await choose(p, 'visual-transect_point', 'W');
       await choose(p, 'visual-reef_type', 'Bag');
       await choose(p, 'visual-module_type', type);
@@ -96,11 +97,20 @@ fs.mkdirSync(exportDir, {recursive: true});
     await fillEvent(page, 'Synthetic Reef A');
     await nav(page, 'measured_oysters');
     await page.locator('#measured-module_number').fill('M1');
+    await page.locator('#measured-transect_point_number').fill('7');
     await choose(page, 'measured-transect_point', 'W');
     await page.locator('#measured-total_oysters').fill('3');
+    const uncertain = page.getByRole('checkbox', {name: 'Unclear handwriting'});
     for (let i = 0; i < 3; ++i) {
       await page.locator('#measured-shell_height_mm').fill(String(21 + i));
-      await page.locator('#measured-add_measurement').click();
+      if (i === 1) {
+        await uncertain.check();
+        await page.locator('#measured-shell_height_mm').press('Enter');
+        await page.locator('#measured-measurements_table').filter({hasText: '22.0*'}).waitFor();
+        await page.waitForFunction(() => !document.getElementById('measured-shell_height_uncertain').checked);
+      } else {
+        await page.locator('#measured-add_measurement').click();
+      }
       await page.locator('#measured-measurement_progress').filter({hasText: `${i + 1} (up to 50)`}).waitFor();
     }
     await page.locator('#measured-notes').fill('Short sample; only three shells present');
@@ -114,6 +124,7 @@ fs.mkdirSync(exportDir, {recursive: true});
     check('notes information hint is keyboard accessible');
     await nav(page, 'structural_monitoring');
     await page.locator('#structural-module_number').fill('M1');
+    await page.locator('#structural-transect_point_number').fill('9');
     await choose(page, 'structural-transect_point', 'T');
     await choose(page, 'structural-structure_type', 'Corral');
     const depthFields = ['waterward_sediment', 'waterward_shell', 'top_shell', 'shoreward_shell', 'shoreward_sediment'];
@@ -124,6 +135,9 @@ fs.mkdirSync(exportDir, {recursive: true});
     await nav(page, 'review_submit');
     await reviewTab(page, 'Shell sample totals');
     await page.locator('#review-table_Oyster_Samples').filter({hasText: 'Short sample'}).waitFor();
+    await page.locator('#review-table_Oyster_Samples').getByText('Waterward', {exact: true}).waitFor();
+    await reviewTab(page, 'Individual shell measurements');
+    await page.locator('#review-table_Oyster_Measurements').getByText('Yes', {exact: true}).waitFor();
     await reviewTab(page, 'Visual observations');
     await page.locator('#review-table_Visual_Observations').filter({hasText: 'bags'}).waitFor();
     await reviewTab(page, 'Structural observations');

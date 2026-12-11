@@ -18,10 +18,10 @@ mod_visual_ui <- function(id) {
   ns <- NS(id)
   tagList(
     layout_columns(
-      col_widths = c(3, 3, 3, 3),
+      col_widths = c(2, 3, 3, 2, 2),
       textInput(ns("module_number"), span("Module number", class = "required-label")),
-      selectInput(ns("transect_point"), span("Transect point", class = "required-label"),
-                  choices = c("Select..." = "", TRANSECT_POINTS)),
+      transect_number_input(ns),
+      reef_position_input(ns),
       selectInput(ns("reef_type"), span("Reef type", class = "required-label"),
                   choices = c("Select..." = "", REEF_TYPES)),
       selectInput(ns("module_type"), "Module type", choices = c("Select..." = "", MODULE_TYPES))
@@ -68,6 +68,7 @@ mod_visual_server <- function(id) {
         observation_id = new_uuid(),
         module_number = trimws(input$module_number %||% ""),
         transect_point = input$transect_point %||% "",
+        transect_point_number = input$transect_point_number %||% NA_real_,
         reef_type = input$reef_type %||% "",
         live_oysters_count = input$live_oysters_count %||% NA_real_,
         sav_count = input$sav_count %||% NA_real_,
@@ -104,6 +105,7 @@ mod_visual_server <- function(id) {
     reset_observation <- function() {
       updateTextInput(session, "module_number", value = "")
       updateSelectInput(session, "transect_point", selected = "")
+      updateNumericInput(session, "transect_point_number", value = NA)
       updateSelectInput(session, "reef_type", selected = "")
       updateSelectInput(session, "module_type", selected = "")
       for (id in names(COVER_FIELDS)) updateNumericInput(session, id, value = 0)
